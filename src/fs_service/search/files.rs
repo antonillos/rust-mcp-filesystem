@@ -1,6 +1,6 @@
 use crate::{
     error::ServiceResult,
-    fs_service::{FileSystemService, FsEntry, utils::filesize_in_range, walk_dir},
+    fs_service::{FileSystemService, FsEntry, core::walk_dir_bounded, utils::filesize_in_range},
 };
 use glob_match::glob_match;
 use sha2::{Digest, Sha256};
@@ -21,6 +21,27 @@ impl FileSystemService {
             .await
     }
 
+    #[allow(clippy::too_many_arguments)]
+    pub async fn search_files_with_limit(
+        &self,
+        root_path: &Path,
+        pattern: String,
+        exclude_patterns: Vec<String>,
+        min_bytes: Option<u64>,
+        max_bytes: Option<u64>,
+        max_entries: Option<usize>,
+    ) -> ServiceResult<Vec<FsEntry>> {
+        self.search_files_iter_with_limit(
+            root_path,
+            pattern,
+            exclude_patterns,
+            min_bytes,
+            max_bytes,
+            max_entries,
+        )
+        .await
+    }
+
     /// Returns files and directories in the tree rooted at `root_path` matching
     /// the given `pattern`, excluding paths matching `exclude_patterns`.
     ///
@@ -34,6 +55,27 @@ impl FileSystemService {
         min_bytes: Option<u64>,
         max_bytes: Option<u64>,
     ) -> ServiceResult<Vec<FsEntry>> {
+        self.search_files_iter_with_limit(
+            root_path,
+            pattern,
+            exclude_patterns,
+            min_bytes,
+            max_bytes,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn search_files_iter_with_limit(
+        &self,
+        root_path: &Path,
+        pattern: String,
+        exclude_patterns: Vec<String>,
+        min_bytes: Option<u64>,
+        max_bytes: Option<u64>,
+        max_entries: Option<usize>,
+    ) -> ServiceResult<Vec<FsEntry>> {
         let resolved = self.resolve(root_path).await?;
 
         let updated_pattern = if pattern.contains('*') {
@@ -45,7 +87,7 @@ impl FileSystemService {
 
         // Confined recursive traversal.
         let mut all_entries = Vec::new();
-        walk_dir(&resolved, &mut all_entries)?;
+        walk_dir_bounded(&resolved, &mut all_entries, max_entries.unwrap_or(100_000))?;
 
         let mut result = Vec::new();
         for entry in all_entries {
@@ -92,13 +134,35 @@ impl FileSystemService {
         min_bytes: Option<u64>,
         max_bytes: Option<u64>,
     ) -> ServiceResult<Vec<Vec<String>>> {
+        self.find_duplicate_files_with_limit(
+            root_path,
+            pattern,
+            exclude_patterns,
+            min_bytes,
+            max_bytes,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn find_duplicate_files_with_limit(
+        &self,
+        root_path: &Path,
+        pattern: Option<String>,
+        exclude_patterns: Option<Vec<String>>,
+        min_bytes: Option<u64>,
+        max_bytes: Option<u64>,
+        max_entries: Option<usize>,
+    ) -> ServiceResult<Vec<Vec<String>>> {
         let entries = self
-            .search_files_iter(
+            .search_files_iter_with_limit(
                 root_path,
                 pattern.unwrap_or("**/*".to_string()),
                 exclude_patterns.unwrap_or_default(),
                 min_bytes,
                 max_bytes,
+                max_entries,
             )
             .await?;
 

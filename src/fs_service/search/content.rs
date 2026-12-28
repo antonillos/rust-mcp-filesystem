@@ -190,13 +190,39 @@ impl FileSystemService {
         min_bytes: Option<u64>,
         max_bytes: Option<u64>,
     ) -> ServiceResult<Vec<FileSearchResult>> {
+        self.search_files_content_with_limit(
+            root_path,
+            pattern,
+            query,
+            is_regex,
+            exclude_patterns,
+            min_bytes,
+            max_bytes,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn search_files_content_with_limit(
+        &self,
+        root_path: impl AsRef<Path>,
+        pattern: &str,
+        query: &str,
+        is_regex: bool,
+        exclude_patterns: Option<Vec<String>>,
+        min_bytes: Option<u64>,
+        max_bytes: Option<u64>,
+        max_entries: Option<usize>,
+    ) -> ServiceResult<Vec<FileSearchResult>> {
         let entries = self
-            .search_files_iter(
+            .search_files_iter_with_limit(
                 root_path.as_ref(),
                 pattern.to_string(),
                 exclude_patterns.unwrap_or_default(),
                 min_bytes,
                 max_bytes,
+                max_entries,
             )
             .await?;
 
