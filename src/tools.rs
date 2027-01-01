@@ -15,6 +15,7 @@ mod read_media_file;
 mod read_multiple_media_files;
 mod read_multiple_text_files;
 mod read_text_file;
+mod runtime_identity;
 mod search_file;
 mod search_files_content;
 mod tail_file;
@@ -38,6 +39,7 @@ pub use read_media_file::ReadMediaFile;
 pub use read_multiple_media_files::ReadMultipleMediaFiles;
 pub use read_multiple_text_files::ReadMultipleTextFiles;
 pub use read_text_file::ReadTextFile;
+pub use runtime_identity::RuntimeIdentity;
 pub use rust_mcp_sdk::tool_box;
 pub use search_file::SearchFiles;
 pub use search_files_content::SearchFilesContent;
@@ -54,6 +56,7 @@ tool_box!(
         EditFile,
         GetFileInfo,
         ListAllowedDirectories,
+        RuntimeIdentity,
         ListDirectory,
         MoveFile,
         ReadMultipleTextFiles,
@@ -91,6 +94,7 @@ impl FileSystemTools {
             | FileSystemTools::DirectoryTree(_)
             | FileSystemTools::GetFileInfo(_)
             | FileSystemTools::ListAllowedDirectories(_)
+            | FileSystemTools::RuntimeIdentity(_)
             | FileSystemTools::ListDirectory(_)
             | FileSystemTools::ReadMultipleTextFiles(_)
             | FileSystemTools::SearchFilesContent(_)

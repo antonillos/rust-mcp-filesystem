@@ -7,6 +7,33 @@ use rust_mcp_sdk::schema::{ContentBlock, schema_utils::CallToolError};
 use std::{collections::HashSet, fs};
 
 #[tokio::test]
+async fn runtime_identity_reports_build_metadata() {
+    let (_temp_dir, service, _allowed_dirs) = setup_service(vec!["dir1".to_string()]);
+    let result = RuntimeIdentity::run_tool(RuntimeIdentity {}, &service)
+        .await
+        .unwrap();
+    let ContentBlock::TextContent(content) = &result.content[0] else {
+        panic!("Expected TextContent result");
+    };
+    let actual: serde_json::Value = serde_json::from_str(&content.text).unwrap();
+    assert_eq!(
+        actual,
+        serde_json::json!({"runtimeIdentity": {
+            "version": env!("CARGO_PKG_VERSION"),
+            "revision": option_env!("RUNTIME_REVISION"),
+            "skillsFingerprint": null,
+            "capabilitiesVersion": 1
+        }})
+    );
+    assert!(
+        FileSystemTools::tools()
+            .iter()
+            .any(|tool| tool.name == "runtime_identity")
+    );
+    assert!(!FileSystemTools::RuntimeIdentity(RuntimeIdentity {}).require_write_access());
+}
+
+#[tokio::test]
 async fn test_create_directory_new_directory() {
     let (temp_dir, service, _allowed_dirs) = setup_service(vec!["dir1".to_string()]);
     let new_dir = temp_dir.join("dir1").join("new_dir");

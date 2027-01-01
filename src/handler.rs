@@ -265,6 +265,7 @@ impl ServerHandler for FileSystemHandler {
             SearchFiles,
             GetFileInfo,
             ListAllowedDirectories,
+            RuntimeIdentity,
             ZipFiles,
             UnzipFile,
             ZipDirectory,

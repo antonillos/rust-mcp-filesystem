@@ -98,3 +98,7 @@ This project is licensed under the MIT License. see the [LICENSE](LICENSE) file 
 ## Acknowledgments
 
 Inspired by `@modelcontextprotocol/server-filesystem` and built with the power of Rust.
+
+### Runtime identity
+
+Call the read-only `runtime_identity` tool on either server variant to obtain JSON containing `runtimeIdentity`: package `version`, build Git `revision` (null outside the exact checkout), null `skillsFingerprint`, and `capabilitiesVersion` 1. The revision identifies the build checkout HEAD and does not attest to uncommitted changes.
